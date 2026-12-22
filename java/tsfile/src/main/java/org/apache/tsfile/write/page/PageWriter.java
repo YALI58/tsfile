@@ -23,6 +23,7 @@ import org.apache.tsfile.encoding.encoder.Encoder;
 import org.apache.tsfile.encrypt.EncryptParameter;
 import org.apache.tsfile.encrypt.EncryptUtils;
 import org.apache.tsfile.enums.TSDataType;
+import org.apache.tsfile.file.metadata.enums.CompressionType;
 import org.apache.tsfile.file.metadata.statistics.Statistics;
 import org.apache.tsfile.utils.Binary;
 import org.apache.tsfile.utils.PublicBAOS;
@@ -71,8 +72,17 @@ public class PageWriter {
   public PageWriter(IMeasurementSchema measurementSchema) {
     this(measurementSchema.getTimeEncoder(), measurementSchema.getValueEncoder());
     this.statistics = Statistics.getStatsByType(measurementSchema.getType());
-    this.compressor = ICompressor.getCompressor(measurementSchema.getCompressor());
+    this.compressor =
+        ICompressor.getCompressor(resolveCompressor(measurementSchema.getCompressor()));
     this.encryptParam = EncryptUtils.getEncryptParameter();
+  }
+
+  /**
+   * Maps the AUTO placeholder to an UNCOMPRESSED stand-in for construction. The real compressor is
+   * installed via {@link #setCompressor(ICompressor)} once the write-path selector commits.
+   */
+  private static CompressionType resolveCompressor(CompressionType compressionType) {
+    return compressionType == CompressionType.AUTO ? CompressionType.UNCOMPRESSED : compressionType;
   }
 
   private PageWriter(Encoder timeEncoder, Encoder valueEncoder) {
@@ -90,7 +100,8 @@ public class PageWriter {
   public PageWriter(IMeasurementSchema measurementSchema, EncryptParameter encryptParam) {
     this(measurementSchema.getTimeEncoder(), measurementSchema.getValueEncoder(), encryptParam);
     this.statistics = Statistics.getStatsByType(measurementSchema.getType());
-    this.compressor = ICompressor.getCompressor(measurementSchema.getCompressor());
+    this.compressor =
+        ICompressor.getCompressor(resolveCompressor(measurementSchema.getCompressor()));
   }
 
   /**
@@ -124,7 +135,8 @@ public class PageWriter {
         encryptParam,
         valueOutInitialCapacity);
     this.statistics = Statistics.getStatsByType(measurementSchema.getType());
-    this.compressor = ICompressor.getCompressor(measurementSchema.getCompressor());
+    this.compressor =
+        ICompressor.getCompressor(resolveCompressor(measurementSchema.getCompressor()));
   }
 
   private PageWriter(Encoder timeEncoder, Encoder valueEncoder, EncryptParameter encryptParam) {
@@ -345,6 +357,19 @@ public class PageWriter {
 
   public void setValueEncoder(Encoder encoder) {
     this.valueEncoder = encoder;
+  }
+
+  /**
+   * Installs the compressor picked by the write-path selector. Also resets the cached compressor
+   * type used by {@link #writePageHeaderAndDataIntoBuff(PublicBAOS, boolean, int)} so later pages
+   * of the same chunk compress with the committed type.
+   */
+  public void setCompressor(ICompressor compressor) {
+    this.compressor = compressor;
+  }
+
+  public ICompressor getCompressor() {
+    return compressor;
   }
 
   public void initStatistics(TSDataType dataType) {

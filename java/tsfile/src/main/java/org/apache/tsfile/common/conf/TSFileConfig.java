@@ -175,6 +175,12 @@ public class TSFileConfig implements Serializable {
   /** Data compression method, TsFile supports UNCOMPRESSED, SNAPPY, ZSTD or LZ4. */
   private CompressionType compressor = CompressionType.LZ4;
 
+  /**
+   * Number of leading points buffered per chunk when an encoding or compression is AUTO, before the
+   * encoding selector trials candidates and commits a decision.
+   */
+  private int autoSamplePointSize = 2048;
+
   /** encryptKey, this should be 16 bytes String. */
   private byte[] encryptKey;
 
@@ -384,6 +390,14 @@ public class TSFileConfig implements Serializable {
 
   public CompressionType getCompressor(TSDataType dataType) {
     return Type.fromTsDataType(dataType).getDefaultCompressor(this);
+  }
+
+  public int getAutoSamplePointSize() {
+    return autoSamplePointSize;
+  }
+
+  public void setAutoSamplePointSize(int autoSamplePointSize) {
+    this.autoSamplePointSize = autoSamplePointSize;
   }
 
   public void setValueEncoder(String valueEncoder) {

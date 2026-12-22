@@ -43,7 +43,13 @@ public enum TSEncoding {
   CHIMP((byte) 11),
   SPRINTZ((byte) 12),
   RLBE((byte) 13),
-  CAMEL((byte) 14);
+  CAMEL((byte) 14),
+  /**
+   * Write-path placeholder only. AUTO is resolved to a concrete encoding by the encoding selector
+   * before any page or chunk header is written, so this id never appears in a TsFile. Keeping the
+   * id out of {@link #getTsEncoding(byte)} guarantees a leaked AUTO byte fails fast on read.
+   */
+  AUTO((byte) 20);
   private final byte type;
 
   @SuppressWarnings("java:S2386") // used by other projects

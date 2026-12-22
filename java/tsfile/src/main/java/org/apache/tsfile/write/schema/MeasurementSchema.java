@@ -273,13 +273,20 @@ public class MeasurementSchema
   /**
    * get Encoder of value from encodingConverter by measurementID and data type.
    *
+   * <p>When the encoding is {@link TSEncoding#AUTO}, this returns a PLAIN placeholder: the real
+   * encoder is chosen by the write-path encoding selector and installed on the page writer before
+   * any data is encoded, so the placeholder never touches a byte stream.
+   *
    * @return Encoder for value
    */
   public Encoder getValueEncoder() {
     // it is ok even if encodingConverter is constructed two instances for concurrent scenario
     if (encodingConverter == null) {
-      // initialize TSEncoding. e.g. set max error for PLA and SDT
-      encodingConverter = TSEncodingBuilder.getEncodingBuilder(encoding);
+      // AUTO never reaches TSEncodingBuilder: it has no builder of its own. Fall back to PLAIN
+      // until the chunk writer installs the encoder picked by the selector.
+      encodingConverter =
+          TSEncodingBuilder.getEncodingBuilder(
+              encoding == TSEncoding.AUTO ? TSEncoding.PLAIN : encoding);
       encodingConverter.initFromProps(props);
     }
     return encodingConverter.getEncoder(dataType);
@@ -290,8 +297,11 @@ public class MeasurementSchema
   public Encoder getValueEncoder(int initialValueCount) {
     // it is ok even if encodingConverter is constructed two instances for concurrent scenario
     if (encodingConverter == null) {
-      // initialize TSEncoding. e.g. set max error for PLA and SDT
-      encodingConverter = TSEncodingBuilder.getEncodingBuilder(encoding);
+      // AUTO never reaches TSEncodingBuilder: it has no builder of its own. Fall back to PLAIN
+      // until the chunk writer installs the encoder picked by the selector.
+      encodingConverter =
+          TSEncodingBuilder.getEncodingBuilder(
+              encoding == TSEncoding.AUTO ? TSEncoding.PLAIN : encoding);
       encodingConverter.initFromProps(props);
     }
     return encodingConverter.getEncoder(dataType, initialValueCount);

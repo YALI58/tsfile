@@ -39,7 +39,14 @@ public enum CompressionType {
   ZSTD(".zstd", (byte) 8),
 
   /** LZMA2. */
-  LZMA2(".lzma2", (byte) 9);
+  LZMA2(".lzma2", (byte) 9),
+  /**
+   * Write-path placeholder only. AUTO is resolved to a concrete compression type by the encoding
+   * selector before any page or chunk header is written, so this id never appears in a TsFile.
+   * Keeping the id out of {@link #deserialize(byte)} guarantees a leaked AUTO byte fails fast on
+   * read.
+   */
+  AUTO("", (byte) 20);
 
   private final String extensionName;
   private final byte index;
