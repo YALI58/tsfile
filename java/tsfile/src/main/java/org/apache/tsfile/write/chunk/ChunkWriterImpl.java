@@ -1023,6 +1023,19 @@ public class ChunkWriterImpl implements IChunkWriter {
     return numOfPages;
   }
 
+  /**
+   * The encoding committed by the write-path selector; null until the decision is made, and for
+   * non-AUTO chunks the schema encoding from the start.
+   */
+  public TSEncoding getDecidedEncoding() {
+    return decidedEncoding;
+  }
+
+  /** The compression type currently installed on this chunk writer. */
+  public CompressionType getDecidedCompression() {
+    return compressor.getType();
+  }
+
   public long getChunkOrdinal() {
     return chunkOrdinal;
   }
